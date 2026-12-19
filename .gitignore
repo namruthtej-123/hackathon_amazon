@@ -1,0 +1,20 @@
+﻿# Exclude all datasets
+datasets/
+*.parquet
+*.parquet.tmp
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.geojson
+
+# Exclude large crawled external raw data (keep scripts & README)
+external/railpull/data/
+external/railpull_fetch.log
+
+# Exclude Python & OS clutter
+__pycache__/
+*.pyc
+.venv/
+*.tmp
+.DS_Store
+Thumbs.db

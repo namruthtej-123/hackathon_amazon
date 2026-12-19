@@ -1,0 +1,6 @@
+{
+  "lstm_weight": 0.01,
+  "xgboost_weight": 0.99,
+  "selected_best_model": "XGBoost",
+  "test_MAE": 2.0847
+}
