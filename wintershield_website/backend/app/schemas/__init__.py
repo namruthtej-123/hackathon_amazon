@@ -72,6 +72,16 @@ class AlternativesRequest(JourneyRequest):
     earliest_departure: Optional[str] = None
 
 
+class DiscoverJourneyRequest(BaseModel):
+    source: str = Field(..., min_length=2, examples=["HYB"])
+    destination: str = Field(..., min_length=2, examples=["LKO"])
+    journey_date: str = Field(..., examples=["2026-12-20"], pattern=r"^\d{4}-\d{2}-\d{2}$")
+    preferred_departure: Optional[str] = Field(None, examples=["06:00"])
+    transfer_min: int = Field(15, ge=0, le=240)
+    max_wait_min: int = Field(480, ge=15, le=1440)
+    limit: int = Field(8, ge=1, le=20)
+
+
 class TicketConfirmRequest(BaseModel):
     ticket_id: str
     train_a: Optional[str] = None

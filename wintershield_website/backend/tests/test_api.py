@@ -116,6 +116,43 @@ def test_predict_station_and_unavailable_model(client):
         ml_service.loaded = orig
 
 
+def test_xgboost_produces_valid_nonzero_predictions(client):
+    """Verify XGBoost produces finite, non-zero predictions that respond to delay & fog inputs."""
+    cases = [
+        {"current_delay_min": 15, "prev_1_delay_min": 12, "scheduled_run_min": 40, "fog": "LOW"},
+        {"current_delay_min": 45, "prev_1_delay_min": 38, "scheduled_run_min": 65, "fog": "HIGH"},
+        {"current_delay_min": 90, "prev_1_delay_min": 80, "scheduled_run_min": 90, "fog": "HIGH"},
+    ]
+    xgb_preds = []
+    for c in cases:
+        wx = [{
+            "lat": 26.45, "lon": 80.35, "temperature": 9.0, "humidity": 96.0 if c["fog"] == "HIGH" else 55.0,
+            "dew_point": 8.5 if c["fog"] == "HIGH" else 2.0, "pressure": 1014.0, "wind_speed": 2.0,
+            "visibility_m": 150.0 if c["fog"] == "HIGH" else 8000.0, "precipitation": 0.0,
+            "weather_code": 45 if c["fog"] == "HIGH" else 0, "dew_depression": 0.5 if c["fog"] == "HIGH" else 7.0,
+            "fog_risk": c["fog"], "source": "OPEN-METEO FORECAST",
+        }]
+        payload = {
+            "train_number": "12723",
+            "from_station": "HYB",
+            "to_station": "SC",
+            "departure_time": "2026-12-20T06:00:00+05:30",
+            "scheduled_run_min": c["scheduled_run_min"],
+            "current_delay_min": c["current_delay_min"],
+            "prev_1_delay_min": c["prev_1_delay_min"],
+            "seq": 4,
+        }
+        with patch.object(weather_service, "get_points_weather", return_value=wx):
+            r = client.post("/api/predict/station", json=payload)
+        assert r.status_code == 200
+        bd = r.json()["model_breakdown"]
+        assert bd["xgboost"] != 0.0
+        assert bd["lightgbm"] != 0.0
+        xgb_preds.append(bd["xgboost"])
+    # Higher input delay must produce higher XGBoost predicted delay
+    assert xgb_preds[2] > xgb_preds[0]
+
+
 # ----------------------------------------------------------------- 4. Connection Risk Edge Cases
 def test_connection_math_edge_cases():
     t0 = datetime(2026, 12, 20, 10, 0, tzinfo=IST)
@@ -296,4 +333,46 @@ def test_replay_start_and_step(client):
         assert d1["step"] == 1
         assert d1["what_changed"] is not None
         assert len(d1["what_changed"]["messages"]) >= 1
+
+
+# ----------------------------------------------------------------- 9. Automatic Journey Discovery, Availability & Coverage
+def test_journey_discovery_direct_and_connecting(client):
+    # Direct train test (HYB -> NDLS has Telangana Express 12723 etc.)
+    r_dir = client.post("/api/journeys/discover", json={
+        "source": "HYB",
+        "destination": "NDLS",
+        "journey_date": "2026-12-20",
+        "transfer_min": 15,
+    })
+    assert r_dir.status_code == 200
+    dd = r_dir.json()
+    assert dd["source"]["code"] == "HYB"
+    assert dd["destination"]["code"] == "NDLS"
+    assert len(dd["direct_trains"]) >= 1
+    assert dd["direct_trains"][0]["legs"][0]["availability"]["message"] == "Live seat availability unavailable"
+
+    # Connecting journey test (HYB -> LKO discovers multi-hub connecting itineraries)
+    r_conn = client.post("/api/journeys/discover", json={
+        "source": "HYB",
+        "destination": "LKO",
+        "journey_date": "2026-12-20",
+        "transfer_min": 15,
+    })
+    assert r_conn.status_code == 200
+    dc = r_conn.json()
+    assert len(dc["connecting_journeys"]) >= 1
+    first = dc["connecting_journeys"][0]
+    assert len(first["legs"]) == 2
+    assert first["interchange"] is not None
+    assert first["transfer_buffer_min"] is not None
+    assert first["assess_request"]["train_a"] == first["legs"][0]["train_number"]
+    assert first["assess_request"]["train_b"] == first["legs"][1]["train_number"]
+
+    # Coverage endpoint
+    rcov = client.get("/api/system/coverage")
+    assert rcov.status_code == 200
+    cov = rcov.json()
+    assert cov["total_timetable_trains"] >= 4094
+    assert cov["total_geocoded_stations"] >= 8000
+    assert cov["live_seat_availability"] is False
 

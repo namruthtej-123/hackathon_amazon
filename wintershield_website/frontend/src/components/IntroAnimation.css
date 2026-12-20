@@ -1,0 +1,87 @@
+/* WinterShield AI — 3-Second Cinematic Intro Stylesheet */
+.ws-intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 42%, #0c1b36 0%, #060d1c 65%, #030712 100%);
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ws-intro-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ws-intro-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  will-change: transform, opacity;
+}
+
+/* Soft icy-blue atmospheric vignette */
+.ws-intro-vignette {
+  background:
+    radial-gradient(circle at 50% 48%, rgba(56, 189, 248, 0.14) 0%, rgba(6, 13, 28, 0.72) 60%, rgba(3, 7, 18, 0.94) 100%);
+}
+
+/* Volumetric drifting winter fog banks */
+.ws-fog-bank {
+  position: absolute;
+  inset: -10% -25%;
+  background:
+    radial-gradient(ellipse 46% 36% at 30% 62%, rgba(226, 240, 255, 0.42), transparent 72%),
+    radial-gradient(ellipse 52% 38% at 72% 54%, rgba(241, 248, 255, 0.36), transparent 74%),
+    radial-gradient(ellipse 65% 32% at 50% 80%, rgba(203, 224, 245, 0.35), transparent 75%);
+  filter: blur(28px);
+  will-change: transform, opacity;
+}
+
+.ws-fog-bank-secondary {
+  background:
+    radial-gradient(ellipse 42% 30% at 20% 46%, rgba(186, 230, 253, 0.28), transparent 70%),
+    radial-gradient(ellipse 48% 34% at 80% 68%, rgba(248, 250, 252, 0.34), transparent 72%);
+  filter: blur(36px);
+}
+
+/* Distant train headlight cone emerging through fog */
+.ws-headlight-beam {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 340px;
+  height: 340px;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 252, 232, 0.95) 0%,
+    rgba(186, 230, 253, 0.45) 26%,
+    rgba(56, 189, 248, 0.14) 52%,
+    transparent 74%
+  );
+  filter: blur(10px);
+  will-change: transform, opacity;
+}
+
+.ws-intro-logo {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  border-radius: 18px;
+  filter: drop-shadow(0 12px 30px rgba(56, 189, 248, 0.32));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-fog-bank,
+  .ws-headlight-beam,
+  .ws-intro-photo {
+    will-change: auto;
+  }
+}

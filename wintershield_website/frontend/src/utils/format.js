@@ -1,4 +1,4 @@
-// Null-safe formatting & passenger-friendly verdict helpers
+// Null-safe formatting, duration formatting, semantic tones & passenger-friendly verdict helpers
 export const DASH = '—'
 
 export const isNum = (v) => typeof v === 'number' && Number.isFinite(v)
@@ -13,11 +13,60 @@ export function signed(v, digits = 0, suffix = '') {
   return `${s}${Math.abs(v).toFixed(digits)}${suffix}`
 }
 
+/**
+ * Reusable duration formatter across WinterShield AI:
+ * - <= 60 min -> "15 min", "60 min"
+ * - > 60 min  -> "1h 5m", "2h", "11h 3m", "25h 20m"
+ * Never confuses clock times (HH:mm) with durations.
+ */
+export function formatDuration(minutes, fallback = 'Not available') {
+  if (!isNum(minutes)) return fallback
+  const total = Math.round(Math.abs(minutes))
+  if (total <= 60) return `${total} min`
+  const h = Math.floor(total / 60)
+  const m = total % 60
+  return m > 0 ? `${h}h ${m}m` : `${h}h`
+}
+
+/**
+ * Signed duration formatter for delays and transfer buffers:
+ * e.g. +16 min, +1h 15m, −3h 29m, 0 min
+ */
+export function formatSignedDuration(minutes, fallback = 'Not available') {
+  if (!isNum(minutes)) return fallback
+  const rounded = Math.round(minutes)
+  if (rounded === 0) return '0 min'
+  const sign = rounded > 0 ? '+' : '−'
+  return `${sign}${formatDuration(Math.abs(rounded), fallback)}`
+}
+
+/**
+ * Semantic text color classes for delay severity (validated thresholds):
+ * <= 5m: green | 6-20m: amber | 21-45m: orange | > 45m: red
+ */
+export function delayColorCls(minutes) {
+  if (!isNum(minutes)) return 'text-slate-500 dark:text-slate-400'
+  if (minutes <= 5) return 'text-emerald-700 dark:text-emerald-400'
+  if (minutes <= 20) return 'text-amber-700 dark:text-amber-400'
+  if (minutes <= 45) return 'text-orange-700 dark:text-orange-400'
+  return 'text-rose-700 dark:text-rose-400'
+}
+
+export function bufferColorCls(minutes, risk) {
+  if (risk === 'SAFE' || (isNum(minutes) && minutes >= 30 && !risk)) {
+    return 'text-emerald-700 dark:text-emerald-400'
+  }
+  if (risk === 'TIGHT') return 'text-amber-700 dark:text-amber-400'
+  if (risk === 'HIGH_RISK') return 'text-orange-700 dark:text-orange-400'
+  if (risk === 'MISSED' || (isNum(minutes) && minutes < 0)) return 'text-rose-700 dark:text-rose-400'
+  return 'text-slate-700 dark:text-slate-300'
+}
+
 export function pct(v, digits = 0) {
   return isNum(v) ? `${(v * 100).toFixed(digits)}%` : DASH
 }
 
-/** Accepts ISO timestamps or "HH:MM"; returns HH:MM or — */
+/** Accepts ISO timestamps or "HH:MM"; returns 24-hour HH:MM or — */
 export function hhmm(v) {
   if (!v || typeof v !== 'string') return DASH
   if (/^\d{1,2}:\d{2}/.test(v)) return v.slice(0, 5)
@@ -30,6 +79,15 @@ export function toMinutes(v) {
   const d = Date.parse(v)
   if (!Number.isNaN(d)) return d / 60000
   return null
+}
+
+/** Compute duration in minutes between two ISO timestamps (handles date boundaries) */
+export function durationBetween(startIso, endIso) {
+  const a = toMinutes(startIso)
+  const b = toMinutes(endIso)
+  if (!isNum(a) || !isNum(b)) return null
+  const diff = b - a
+  return diff >= 0 ? diff : null
 }
 
 export function vis(m) {

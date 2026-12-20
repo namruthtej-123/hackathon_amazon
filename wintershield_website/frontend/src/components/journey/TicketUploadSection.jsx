@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Upload,
   Camera,
@@ -11,9 +12,11 @@ import {
   Ticket,
   Keyboard,
   Lock,
+  Search,
 } from 'lucide-react'
 import { api, errorMessage } from '../../services/api'
 import { useApp } from '../../context/AppContext'
+import JourneyDiscoveryPlanner from './JourneyDiscoveryPlanner'
 import ManualJourneyForm from './ManualJourneyForm'
 import StationAutocomplete from './StationAutocomplete'
 import ProvenanceBadge from '../ProvenanceBadge'
@@ -33,8 +36,9 @@ const FIELD_STATUS_TAG = {
 }
 
 export default function TicketUploadSection({ samples = [] }) {
+  const { t } = useTranslation()
   const { setAssessment, setReplay } = useApp()
-  const [tab, setTab] = useState('upload') // 'upload' | 'manual'
+  const [tab, setTab] = useState('discover') // 'discover' | 'upload' | 'manual'
   const [files, setFiles] = useState([])
   const [dragOver, setDragOver] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -174,54 +178,70 @@ export default function TicketUploadSection({ samples = [] }) {
 
   return (
     <section className="panel p-5 sm:p-6 space-y-5">
-      {/* Header + Segmented Control */}
-      <div className="space-y-3.5 border-b border-slate-200 pb-4">
+      {/* Header + 3-Mode Segmented Control (Find Trains | Upload Ticket | Manual Entry) */}
+      <div className="space-y-4 border-b border-slate-200 pb-4 text-center sm:text-left">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900 tracking-[-0.015em]">
-            Upload Your Railway Ticket
+          <h2 className="text-xl font-bold text-slate-900 tracking-[-0.02em]">
+            {t('planner.title')}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">
-            Upload your ticket and let WinterShield AI automatically configure your journey.
+          <p className="text-sm text-slate-600 mt-1 leading-relaxed">
+            {t('planner.subtitle')}
           </p>
         </div>
 
         <div
           role="tablist"
           aria-label="Journey input mode"
-          className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 border border-slate-200/80"
+          className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 border border-slate-200/80"
         >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'discover'}
+            onClick={() => setTab('discover')}
+            className={`flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-lg text-xs sm:text-sm font-medium min-w-0 transition-all cursor-pointer ${
+              tab === 'discover'
+                ? 'bg-white text-slate-900 shadow-xs border border-slate-200/80'
+                : 'text-slate-600 hover:text-slate-900 border border-transparent'
+            }`}
+          >
+            <Search className="w-3.5 h-3.5 shrink-0 text-[#0066cc]" />
+            <span className="truncate">{t('planner.tabDiscover')}</span>
+          </button>
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'upload'}
             onClick={() => setTab('upload')}
-            className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium min-w-0 transition-all ${
+            className={`flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-lg text-xs sm:text-sm font-medium min-w-0 transition-all cursor-pointer ${
               tab === 'upload'
                 ? 'bg-white text-slate-900 shadow-xs border border-slate-200/80'
                 : 'text-slate-600 hover:text-slate-900 border border-transparent'
             }`}
           >
             <Ticket className="w-3.5 h-3.5 shrink-0 text-[#0066cc]" />
-            <span className="truncate">Upload Ticket</span>
+            <span className="truncate">{t('planner.tabUpload')}</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'manual'}
             onClick={() => setTab('manual')}
-            className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium min-w-0 transition-all ${
+            className={`flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-lg text-xs sm:text-sm font-medium min-w-0 transition-all cursor-pointer ${
               tab === 'manual'
                 ? 'bg-white text-slate-900 shadow-xs border border-slate-200/80'
                 : 'text-slate-600 hover:text-slate-900 border border-transparent'
             }`}
           >
             <Keyboard className="w-3.5 h-3.5 shrink-0 text-[#0066cc]" />
-            <span className="truncate">Manual Entry</span>
+            <span className="truncate">{t('planner.tabManual')}</span>
           </button>
         </div>
       </div>
 
-      {tab === 'manual' ? (
+      {tab === 'discover' ? (
+        <JourneyDiscoveryPlanner />
+      ) : tab === 'manual' ? (
         <ManualJourneyForm samples={samples} />
       ) : (
         <div className="space-y-5">
