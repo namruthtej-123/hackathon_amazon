@@ -46,11 +46,16 @@ class Settings:
         self.stations_json = _path("WS_STATIONS_JSON", "datasets/gps_estimated/datameet_stations.json", r)
         self.schedules_dir = _path("WS_SCHEDULES_DIR", "external/railpull/data/raw/schedules", r)
         self.history_parquet = _path("WS_HISTORY_PARQUET", "datasets/preprocessed/cleaned_train_dataset.parquet", r)
+        if not os.environ.get("WS_HISTORY_PARQUET") and not self.history_parquet.exists():
+            fallback_hist = r / "datasets/gps_estimated/train_dataset_with_gps_18cols.parquet"
+            if fallback_hist.exists():
+                self.history_parquet = fallback_hist
         self.segments_parquet = _path("WS_SEGMENTS_PARQUET", "datasets/gps_estimated/segments_with_gps_estimates.parquet", r)
         self.storage_dir.mkdir(parents=True, exist_ok=True)
         self.db_path = self.storage_dir / "wintershield.sqlite"
         self.weather_cache_db = self.storage_dir / "weather_cache.sqlite"
-        self.derived_dir = self.storage_dir / "derived"
+        raw_derived = os.environ.get("WS_DERIVED_DIR")
+        self.derived_dir = Path(raw_derived) if raw_derived else (self.storage_dir / "derived")
         self.derived_dir.mkdir(parents=True, exist_ok=True)
         self.tmp_upload_dir = self.storage_dir / "tmp_uploads"
         self.tmp_upload_dir.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,7 @@
 import axios from 'axios'
 
-const http = axios.create({ baseURL: '/api', timeout: 60000 })
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
+const http = axios.create({ baseURL: `${API_BASE}/api`, timeout: 60000 })
 
 export function errorMessage(err) {
   const d = err?.response?.data
@@ -10,7 +11,7 @@ export function errorMessage(err) {
     if (typeof d.message === 'string') return d.message
   }
   if (err?.code === 'ECONNABORTED') return 'Request timed out.'
-  if (!err?.response) return 'Backend unreachable. Is the API running on :8000?'
+  if (!err?.response) return 'Backend unreachable. Please verify the API server is running.'
   return err?.message || 'Unexpected error'
 }
 
@@ -44,6 +45,7 @@ export const api = {
 /** Resolve artifact URL (backend may return relative /api/... paths). */
 export function artifactUrl(u) {
   if (!u) return null
-  if (/^https?:\/\//.test(u) || u.startsWith('/')) return u
-  return `/api/models/artifacts/${u}`
+  if (/^https?:\/\//.test(u)) return u
+  if (u.startsWith('/')) return `${API_BASE}${u}`
+  return `${API_BASE}/api/models/artifacts/${u}`
 }

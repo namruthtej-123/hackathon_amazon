@@ -1,0 +1,153 @@
+{
+ "sample_journeys": [
+  {
+   "id": "live-06282-71419",
+   "label": "06282 \u2192 71419 via PUNE",
+   "description": " connecting to Pune Str Demu at Pune Jn (timetable gap 60 min)",
+   "request": {
+    "train_a": "06282",
+    "train_b": "71419",
+    "boarding": "RTM",
+    "interchange": "PUNE",
+    "destination": "ABLE",
+    "journey_date": "2026-12-21",
+    "transfer_min": 15
+   },
+   "provenance": "TIMETABLE/DATASET ESTIMATE ONLY"
+  },
+  {
+   "id": "live-01467-06509",
+   "label": "01467 \u2192 06509 via NGP",
+   "description": " connecting to Sbc-Dnr Hmsf Sf Exp Spl at Nagpur (timetable gap 60 min)",
+   "request": {
+    "train_a": "01467",
+    "train_b": "06509",
+    "boarding": "MKU",
+    "interchange": "NGP",
+    "destination": "STA",
+    "journey_date": "2026-12-21",
+    "transfer_min": 15
+   },
+   "provenance": "TIMETABLE/DATASET ESTIMATE ONLY"
+  },
+  {
+   "id": "live-11014-16532",
+   "label": "11014 \u2192 16532 via GTL",
+   "description": "Cbe Ltt Exp connecting to Garib Nawaz Exp at Guntakal Jn (timetable gap 60 min)",
+   "request": {
+    "train_a": "11014",
+    "train_b": "16532",
+    "boarding": "SBC",
+    "interchange": "GTL",
+    "destination": "UBL",
+    "journey_date": "2026-12-21",
+    "transfer_min": 15
+   },
+   "provenance": "TIMETABLE/DATASET ESTIMATE ONLY"
+  },
+  {
+   "id": "live-06082-22888",
+   "label": "06082 \u2192 22888 via RU",
+   "description": " connecting to Hwh Humsafar Exp at Renigunta Jn (timetable gap 60 min)",
+   "request": {
+    "train_a": "06082",
+    "train_b": "22888",
+    "boarding": "DVD",
+    "interchange": "RU",
+    "destination": "VZM",
+    "journey_date": "2026-12-21",
+    "transfer_min": 15
+   },
+   "provenance": "TIMETABLE/DATASET ESTIMATE ONLY"
+  },
+  {
+   "id": "live-01477-12504",
+   "label": "01477 \u2192 12504 via BZA",
+   "description": " connecting to Agtl Smvb Humsafar at Vijayawada Jn (timetable gap 60 min)",
+   "request": {
+    "train_a": "01477",
+    "train_b": "12504",
+    "boarding": "RU",
+    "interchange": "BZA",
+    "destination": "WFD",
+    "journey_date": "2026-12-21",
+    "transfer_min": 15
+   },
+   "provenance": "TIMETABLE/DATASET ESTIMATE ONLY"
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "clear-weather",
+   "name": "Clear Weather",
+   "description": "Low-fog season (Apr/May) run with small delays on both trains. Historical run: train 11014 started 2025-04-11 (arrival delay at PUNE: 6 min), train 11425 started 2025-04-12 (0 min at PUNE).",
+   "historical_date": "2025-04-11",
+   "start_date_a": "2025-04-11",
+   "start_date_b": "2025-04-12",
+   "request": {
+    "train_a": "11014",
+    "train_b": "11425",
+    "boarding": "SDB",
+    "interchange": "PUNE",
+    "destination": "WTR",
+    "journey_date": "2025-04-12",
+    "transfer_min": 15
+   },
+   "provenance": "REPLAY / SIMULATED"
+  },
+  {
+   "id": "dense-fog-incoming",
+   "name": "Dense Fog Incoming Leg",
+   "description": "Winter (Dec/Jan) run where the incoming train accumulated heavy delay. Historical run: train 02132 started 2025-12-21 (arrival delay at PUNE: 362 min), train 51401 started 2025-12-22 (0 min at PUNE).",
+   "historical_date": "2025-12-21",
+   "start_date_a": "2025-12-21",
+   "start_date_b": "2025-12-22",
+   "request": {
+    "train_a": "02132",
+    "train_b": "51401",
+    "boarding": "BAU",
+    "interchange": "PUNE",
+    "destination": "YT",
+    "journey_date": "2025-12-21",
+    "transfer_min": 15
+   },
+   "provenance": "REPLAY / SIMULATED"
+  },
+  {
+   "id": "dual-delay",
+   "name": "Dual Train Delay",
+   "description": "Both the incoming and the connecting train ran late on the same day. Historical run: train 12130 started 2025-02-23 (arrival delay at PUNE: 443 min), train 20475 started 2025-02-24 (242 min at PUNE).",
+   "historical_date": "2025-02-23",
+   "start_date_a": "2025-02-23",
+   "start_date_b": "2025-02-24",
+   "request": {
+    "train_a": "12130",
+    "train_b": "20475",
+    "boarding": "BSL",
+    "interchange": "PUNE",
+    "destination": "KOV",
+    "journey_date": "2025-02-24",
+    "transfer_min": 15
+   },
+   "provenance": "REPLAY / SIMULATED"
+  },
+  {
+   "id": "fog-recovery",
+   "name": "Fog Recovery",
+   "description": "Winter run where the incoming train recovered a large part of an earlier delay. Historical run: train 11014 started 2025-02-26 (arrival delay at PUNE: 1 min), train 12630 started 2025-02-26 (12 min at PUNE).",
+   "historical_date": "2025-02-26",
+   "start_date_a": "2025-02-26",
+   "start_date_b": "2025-02-26",
+   "request": {
+    "train_a": "11014",
+    "train_b": "12630",
+    "boarding": "SDB",
+    "interchange": "PUNE",
+    "destination": "HVR",
+    "journey_date": "2025-02-27",
+    "transfer_min": 15
+   },
+   "provenance": "REPLAY / SIMULATED"
+  }
+ ]
+}

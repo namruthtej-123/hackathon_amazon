@@ -1,0 +1,45 @@
+# Ignore large raw datasets and local build/dev artifacts when building from repo root
+.git
+.github
+.gitignore
+.vscode
+.idea
+
+# Exclude multi-GB raw/intermediate datasets except the compact stations JSON (1.8 MB)
+datasets/**
+!datasets/
+!datasets/gps_estimated/
+!datasets/gps_estimated/datameet_stations.json
+
+# Exclude unrelated folders
+docs/
+external/
+research/
+code/**
+!code/
+!code/ml_fog_delay/
+!code/ml_fog_delay/02_realtime_rolling_forecast.py
+
+# Exclude Python virtualenvs & caches
+**/__pycache__
+**/*.pyc
+**/.venv
+**/venv
+**/.pytest_cache
+
+# Exclude frontend build/dev files from backend context
+wintershield_website/frontend/
+wintershield_website/scripts/
+wintershield_website/docs/
+wintershield_website/storage/tmp_uploads/
+wintershield_website/storage/*.sqlite*
+wintershield_website/backend/tests/
+wintershield_website/backend/.env
+wintershield_website/backend/.env.*
+
+# Exclude redundant standalone model weights not needed at runtime (wintershield_all_models.pt bundles all of them)
+trained_models/wintershield_fog_delay_v1/models/causal_gru_model.pt
+trained_models/wintershield_fog_delay_v1/models/lgbm_model.txt
+trained_models/wintershield_fog_delay_v1/models/lgbm_p90_model.txt
+trained_models/wintershield_fog_delay_v1/models/xgb_model.json
+trained_models/wintershield_fog_delay_v1/models/inference_encoders.json

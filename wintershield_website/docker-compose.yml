@@ -1,20 +1,18 @@
 services:
   backend:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: wintershield_website/backend/Dockerfile
     ports:
       - "8000:8000"
     environment:
       WS_STORAGE_DIR: /data/storage
-      WS_MODEL_BUNDLE: /data/trained_models/wintershield_fog_delay_v1/models/wintershield_all_models.pt
-      WS_EVAL_DIR: /data/trained_models/wintershield_fog_delay_v1/evaluation
-      WS_FORECAST_MODULE: /data/code/ml_fog_delay/02_realtime_rolling_forecast.py
+      WS_DERIVED_DIR: /app/derived
       WS_CORS_ORIGINS: http://localhost:4173,http://localhost:5173,http://localhost:8080
     volumes:
+      # Persists SQLite history DB and Open-Meteo cache across restarts without shadowing /app/derived
       - ./storage:/data/storage
-      - ../trained_models:/data/trained_models:ro
-      - ../code/ml_fog_delay:/data/code/ml_fog_delay:ro
+    restart: unless-stopped
 
   frontend:
     build:
@@ -22,5 +20,8 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8080:80"
+    environment:
+      BACKEND_URL: http://backend:8000
     depends_on:
       - backend
+    restart: unless-stopped

@@ -24,6 +24,11 @@ datasets/*
 !datasets/gps_estimated/*.geojson
 !datasets/gps_estimated/*.json
 
+# Explicitly allow compact derived web runtime files (~20 MB total)
+!wintershield_website/storage/derived/
+!wintershield_website/storage/derived/*
+!wintershield_website/storage/derived/*.parquet
+
 
 # ==========================================
 # EXTERNAL RAILWAY DATA

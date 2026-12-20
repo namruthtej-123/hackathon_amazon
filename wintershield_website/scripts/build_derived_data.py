@@ -16,7 +16,7 @@ import json
 import sys
 import time
 from collections import defaultdict
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -46,7 +46,114 @@ def hhmm_min(s: str | None) -> int | None:
 
 
 # ------------------------------------------------------------------ timetable
-def build_timetable() -> dict:
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    import math
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(min(1.0, math.sqrt(a)))
+
+
+def _ms_to_hhmm(ms) -> str | None:
+    if ms is None or pd.isna(ms):
+        return None
+    dt = datetime.fromtimestamp((float(ms) + 19800000.0) / 1000.0, UTC)
+    return dt.strftime("%H:%M")
+
+
+def _ms_to_ist_date(ms) -> date | None:
+    if ms is None or pd.isna(ms):
+        return None
+    return datetime.fromtimestamp((float(ms) + 19800000.0) / 1000.0, UTC).date()
+
+
+def build_timetable_from_history(df: pd.DataFrame) -> dict:
+    """Fallback builder deriving timetable.json from historical parquet when raw NTES JSONs are absent."""
+    log("No raw NTES schedule JSONs found; deriving timetable.json from history parquet...")
+    st_names: dict[str, str] = {}
+    st_coords: dict[str, tuple[float, float]] = {}
+    if settings.stations_json.exists():
+        sj = json.loads(settings.stations_json.read_text(encoding="utf-8"))
+        for f in sj.get("features", []):
+            p = f.get("properties") or {}
+            c = (p.get("code") or "").strip().upper()
+            if c:
+                st_names[c] = (p.get("name") or c).strip()
+            coords = (f.get("geometry") or {}).get("coordinates") or []
+            if c and len(coords) >= 2 and coords[0] is not None and coords[1] is not None:
+                st_coords[c] = (float(coords[1]), float(coords[0]))
+
+    day_codes = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    # Pick the latest run per train with the maximum number of stops
+    run_counts = df.groupby(["train_number", "start_date"]).size().reset_index(name="n")
+    run_counts = run_counts.sort_values(["train_number", "n", "start_date"], ascending=[True, False, False])
+    best_runs = run_counts.drop_duplicates("train_number")[["train_number", "start_date"]]
+    days_by_train = (
+        df[["train_number", "start_date"]]
+        .drop_duplicates()
+        .assign(wd=lambda x: x["start_date"].dt.dayofweek)
+        .groupby("train_number")["wd"]
+        .apply(lambda s: ",".join(day_codes[i] for i in sorted(s.unique())))
+        .to_dict()
+    )
+
+    rep = df.merge(best_runs, on=["train_number", "start_date"], how="inner").sort_values(["train_number", "seq"])
+    out: dict[str, dict] = {}
+    for tn, g in rep.groupby("train_number", sort=False):
+        if len(g) < 2:
+            continue
+        tn_str = str(tn).zfill(5)
+        start_d = g["start_date"].iloc[0].date()
+        stops = []
+        cum_km = 0.0
+        prev_coord = None
+        for _, r in g.iterrows():
+            code = str(r["station_code"]).strip().upper()
+            sa_ms = r["scheduled_arrival"]
+            sd_ms = r["scheduled_departure"]
+            sta = _ms_to_hhmm(sa_ms)
+            std = _ms_to_hhmm(sd_ms)
+            ref_d = _ms_to_ist_date(sd_ms if not pd.isna(sd_ms) else sa_ms)
+            day_off = max(1, (ref_d - start_d).days + 1) if ref_d else 1
+            halt = 0
+            if not pd.isna(sa_ms) and not pd.isna(sd_ms):
+                halt = max(0, int(round((float(sd_ms) - float(sa_ms)) / 60000.0)))
+            coord = st_coords.get(code)
+            if coord and prev_coord:
+                cum_km += _haversine_km(prev_coord[0], prev_coord[1], coord[0], coord[1])
+            if coord:
+                prev_coord = coord
+            stops.append({
+                "seq": int(r["seq"]),
+                "code": code,
+                "name": st_names.get(code, code),
+                "sta": sta,
+                "std": std,
+                "day": day_off,
+                "distance_km": round(cum_km, 1),
+                "halt_min": halt,
+            })
+        out[tn_str] = {
+            "train_number": tn_str,
+            "train_name": str(g["train_name"].iloc[0] or "").strip(),
+            "type_desc": str(g["category"].iloc[0] or "").strip() or None,
+            "days_of_run": days_by_train.get(tn, ""),
+            "valid_from": start_d.isoformat(),
+            "start_dates": [],
+            "source": stops[0]["code"],
+            "destination": stops[-1]["code"],
+            "source_name": stops[0]["name"],
+            "destination_name": stops[-1]["name"],
+            "stops": stops,
+        }
+    (OUT / "timetable.json").write_text(json.dumps(out), encoding="utf-8")
+    log(f"timetable.json (derived from history): {len(out)} trains")
+    return out
+
+
+def build_timetable(df: pd.DataFrame | None = None) -> dict:
     out = {}
     for f in sorted(settings.schedules_dir.glob("*.json")):
         try:
@@ -123,6 +230,9 @@ def build_timetable() -> dict:
             }
             added += 1
         log(f"Augmented timetable.json with +{added} verified trains from railway_reference_database")
+
+    if not out and df is not None:
+        return build_timetable_from_history(df)
 
     (OUT / "timetable.json").write_text(json.dumps(out), encoding="utf-8")
     log(f"timetable.json: {len(out)} trains")
@@ -331,7 +441,7 @@ def build_scenarios(tt: dict, df: pd.DataFrame) -> None:
         b_codes = rb["station_code"].tolist(); j_x = b_codes.index(r["x"])
         dest = next((c for c in reversed(b_codes[j_x + 1:j_x + 6]) if c in coords), b_codes[-1])
         board_day_ms = ra[ra["station_code"] == board]["scheduled_departure"].iloc[0]
-        jd = datetime.utcfromtimestamp((board_day_ms + 19800000) / 1000).date() if not pd.isna(board_day_ms) else r["sd_a"].date()
+        jd = datetime.fromtimestamp((board_day_ms + 19800000) / 1000, UTC).date() if not pd.isna(board_day_ms) else r["sd_a"].date()
         scen.append({"id": sid, "name": name, "description": desc + f" Historical run: train {r['a']} started "
                      f"{r['sd_a'].date()} (arrival delay at {r['x']}: {r['a_delay']:.0f} min), train {r['b']} started "
                      f"{r['sd_b'].date()} ({r['b_delay']:.0f} min at {r['x']}).",
@@ -358,10 +468,11 @@ def build_scenarios(tt: dict, df: pd.DataFrame) -> None:
 if __name__ == "__main__":
     t0 = time.time()
     only = set(sys.argv[1:])
-    tt = build_timetable() if not only or "timetable" in only else json.loads((OUT / "timetable.json").read_text(encoding="utf-8"))
-    df = None
-    if not only or only & {"history", "scenarios"}:
-        df = load_history()
+    need_df = (not only) or bool(only & {"history", "scenarios"}) or (
+        "timetable" in only and not any(settings.schedules_dir.glob("*.json"))
+    )
+    df = load_history() if need_df else None
+    tt = build_timetable(df) if not only or "timetable" in only else json.loads((OUT / "timetable.json").read_text(encoding="utf-8"))
     if not only or "history" in only:
         build_history_stats(df)
     if not only or "geometry" in only:

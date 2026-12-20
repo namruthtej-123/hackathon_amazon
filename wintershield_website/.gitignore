@@ -11,9 +11,11 @@ dist/
 # Secrets & local env
 .env
 
-# Runtime storage (SQLite DBs, weather cache, temp ticket uploads, derived indexes)
+# Runtime storage (SQLite DBs, weather cache, temp ticket uploads)
 storage/*
 !storage/.gitkeep
+!storage/derived/
+!storage/derived/*
 *.sqlite
 *.sqlite-journal
 *.log
