@@ -1,5 +1,16 @@
-﻿# Exclude all datasets
-datasets/
+﻿
+# ==========================================
+# DATASETS
+# ==========================================
+
+# Ignore all datasets by default
+datasets/*
+
+# Allow GPS estimated dataset folder
+!datasets/gps_estimated/
+!datasets/gps_estimated/**
+
+# Ignore large dataset files everywhere by default
 *.parquet
 *.parquet.tmp
 *.sqlite
@@ -7,14 +18,46 @@ datasets/
 *.sqlite-wal
 *.geojson
 
-# Exclude large crawled external raw data (keep scripts & README)
+# Explicitly allow GPS estimated files
+!datasets/gps_estimated/*.parquet
+!datasets/gps_estimated/*.sqlite
+!datasets/gps_estimated/*.geojson
+!datasets/gps_estimated/*.json
+
+
+# ==========================================
+# EXTERNAL RAILWAY DATA
+# ==========================================
+
+# Exclude large crawled external raw data
 external/railpull/data/
 external/railpull_fetch.log
 
-# Exclude Python & OS clutter
+
+# ==========================================
+# PYTHON
+# ==========================================
+
 __pycache__/
 *.pyc
 .venv/
+venv/
 *.tmp
+
+
+# ==========================================
+# OPERATING SYSTEM
+# ==========================================
+
 .DS_Store
 Thumbs.db
+
+
+# ==========================================
+# ENVIRONMENT / SECRETS
+# ==========================================
+
+.env
+.env.local
+.env.production
+!.env.example
