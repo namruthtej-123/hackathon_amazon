@@ -52,7 +52,30 @@ Trained on **7,218,158 station-to-station segments** (8.56M Indian Railways obse
 > *Note: These metrics measure held-out historical test-set performance, not guaranteed live operational accuracy.*
 
 ---
-
+Raw Historical Runs + NTES Timetables + DataMeet Stations + OSM Rail Network
+   │
+   ├─► Stage 1: Cleaning & Timetable Recovery  (code/preprocessing_pipeline/)
+   │       └─► cleaned_train_dataset.parquet  (8.56M cleaned stop observations)
+   │
+   ├─► Stage 2: Track-Routed GPS Estimation    (code/gps_estimation/)
+   │       ├─► segments_with_gps_estimates.parquet
+   │       └─► gps_points_20min_estimated.parquet  (20-min interpolated coordinates)
+   │
+   ├─► Stage 3: Historical Weather Enrichment  (code/weather_enrichment/)
+   │       └─► railway_dataset_with_weather.parquet  (30.68M Open-Meteo ERA5 points)
+   │
+   ├─► Stage 4: Segment ML Dataset Builder     (code/ml_fog_delay/01_build_segment_ml_dataset.py)
+   │       └─► segment_ml_dataset.parquet  (7,218,158 station-to-station segments, 34 leak-free features)
+   │
+   ├─► Stage 5: Model Training & Bundling      (code/ml_fog_delay/kaggle_train_fog_delay_optionA.ipynb)
+   │       └─► trained_models/wintershield_fog_delay_v1/models/wintershield_all_models.pt  (37.8 MB)
+   │
+   └─► Stage 6: Compact Runtime Web Indexes    (wintershield_website/scripts/build_derived_data.py)
+           ├─► timetable.json  (4,094 NTES train schedules, ~13.9 MB)
+           ├─► train_history.parquet & train_meta.json  (4,790 trains delay stats, ~2.1 MB)
+           ├─► segment_geometry.parquet  (22,504 OSM-routed track polylines, ~3.8 MB)
+           └─► scenarios.json  (real historical winter fog replay runs & live sample journeys)
+           
 ## Repository Structure
 
 ```text
