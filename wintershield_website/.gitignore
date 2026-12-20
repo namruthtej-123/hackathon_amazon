@@ -1,0 +1,19 @@
+# Python & virtualenv
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node & Vite
+node_modules/
+dist/
+
+# Secrets & local env
+.env
+
+# Runtime storage (SQLite DBs, weather cache, temp ticket uploads, derived indexes)
+storage/*
+!storage/.gitkeep
+*.sqlite
+*.sqlite-journal
+*.log
