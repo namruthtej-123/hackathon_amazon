@@ -69,6 +69,61 @@ def build_timetable() -> dict:
                    "source": d.get("Source"), "destination": d.get("Destination"),
                    "source_name": d.get("SourceName"), "destination_name": d.get("DestinationName"),
                    "stops": stops}
+
+    # Augment with additional verified trains from datasets/preprocessed/railway_reference_database/
+    ref_dir = Path(__file__).resolve().parents[2] / "datasets" / "preprocessed" / "railway_reference_database"
+    ref_trains_p = ref_dir / "trains_reference.parquet"
+    ref_stops_p = ref_dir / "stops_reference.parquet"
+    if ref_trains_p.exists() and ref_stops_p.exists():
+        tr_rows = pq.read_table(ref_trains_p).to_pylist()
+        st_rows = pq.read_table(ref_stops_p).to_pylist()
+        stops_by_ver: dict[tuple[str, str], list[dict]] = defaultdict(list)
+        for s in st_rows:
+            tn = str(s.get("train_number") or "").zfill(5)
+            ver = str(s.get("version_id") or "")
+            stops_by_ver[(tn, ver)].append(s)
+        added = 0
+        for r in tr_rows:
+            tn = str(r.get("train_number") or "").zfill(5)
+            if tn in out:
+                continue
+            ver = str(r.get("version_id") or "")
+            raw_stops = sorted(stops_by_ver.get((tn, ver), []), key=lambda x: int(x.get("seq") or 0))
+            if len(raw_stops) < 2:
+                continue
+            stops = []
+            for s in raw_stops:
+                dist_raw = s.get("distance_km")
+                try:
+                    dist_val = float(dist_raw) if dist_raw not in (None, "") else 0.0
+                except Exception:
+                    dist_val = 0.0
+                stops.append({
+                    "seq": int(s.get("seq") or len(stops) + 1),
+                    "code": str(s.get("station_code") or "").strip().upper(),
+                    "name": str(s.get("station_name") or "").strip(),
+                    "sta": (s.get("scheduled_arrival") or None) or None,
+                    "std": (s.get("scheduled_departure") or None) or None,
+                    "day": int(s.get("day_offset") or 1),
+                    "distance_km": dist_val,
+                    "halt_min": int(s.get("halt_min") or 0),
+                })
+            out[tn] = {
+                "train_number": tn,
+                "train_name": str(r.get("train_name") or "").strip(),
+                "type_desc": r.get("category_norm") or r.get("train_type_raw"),
+                "days_of_run": r.get("running_days"),
+                "valid_from": r.get("timetable_effective_date"),
+                "start_dates": [],
+                "source": r.get("source_station"),
+                "destination": r.get("dest_station"),
+                "source_name": stops[0]["name"],
+                "destination_name": stops[-1]["name"],
+                "stops": stops,
+            }
+            added += 1
+        log(f"Augmented timetable.json with +{added} verified trains from railway_reference_database")
+
     (OUT / "timetable.json").write_text(json.dumps(out), encoding="utf-8")
     log(f"timetable.json: {len(out)} trains")
     return out

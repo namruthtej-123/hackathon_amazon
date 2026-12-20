@@ -197,7 +197,12 @@ class MLService:
         x2d = feat_vec.reshape(1, -1)
         p_lgb = float(self.lgb_model.predict(x2d)[0])
         p_p90 = float(self.lgb_p90.predict(x2d)[0])
-        p_xgb = float(self.xgb_model.predict(x2d)[0])
+        # Use explicit DMatrix with exact training feature names so XGBoost validates schema order
+        dm = xgb.DMatrix(x2d, feature_names=self.features)
+        p_xgb = float(self.xgb_model.get_booster().predict(dm)[0])
+        if not math.isfinite(p_xgb):
+            log.error("XGBoost returned non-finite prediction: %s", p_xgb)
+            raise RuntimeError("XGBoost model returned an invalid non-finite prediction")
 
         std_safe = np.where(self.feat_std == 0, 1.0, self.feat_std)
         x_norm = np.nan_to_num((feat_vec - self.feat_mean) / std_safe, nan=0.0)

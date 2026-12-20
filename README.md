@@ -2,54 +2,79 @@
 
 **Predict the Delay. Protect Your Connection. Travel Smarter.**
 
-*Fog-Aware Railway Connection Protection & Intelligent Journey Assistant — Built for AWS Winter Hacks 2026*
+*Fog-Aware Railway Connection Protection & Intelligent Journey Assistant — AWS Winter Hacks 2026*
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](wintershield_website/backend/requirements.txt)
+[![React 18 + Vite 6](https://img.shields.io/badge/Frontend-React%2018%20%2B%20Vite%206-00ABE4.svg)](wintershield_website/frontend/package.json)
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688.svg)](wintershield_website/backend/README.md)
 
 ---
 
-## Overview
+## Table of Contents
 
-Across Northern India's winter fog corridors, dense radiation fog frequently drops visibility below 200 meters, triggering cascading railway speed restrictions and multi-hour delays. Existing train-tracking tools report isolated delays for single trains, leaving connecting passengers to guess whether they will actually catch their onward train.
+- [1. Overview](#1-overview)
+- [2. System Architecture](#2-system-architecture)
+- [3. How the Datasets Were Created](#3-how-the-datasets-were-created)
+- [4. ML Pipeline & Verified Test Metrics](#4-ml-pipeline--verified-test-metrics)
+- [5. Repository Structure & Documentation Map](#5-repository-structure--documentation-map)
+- [6. Quick Start (Local Execution)](#6-quick-start-local-execution)
+- [7. Implemented vs. Planned Capabilities](#7-implemented-vs-planned-capabilities)
+- [8. Data Provenance, Coverage & Limitations](#8-data-provenance-coverage--limitations)
+- [9. Troubleshooting](#9-troubleshooting)
+- [10. Contributing & License](#10-contributing--license)
 
-**WinterShield AI** solves one central passenger question:
+---
+
+## 1. Overview
+
+Across Northern India's winter fog corridors, dense radiation fog frequently drops visibility below 200 meters, triggering cascading speed restrictions and multi-hour delays. Existing train-tracking apps report isolated single-train delays, leaving connecting passengers unsure whether they will actually catch their onward train.
+
+**WinterShield AI** focuses on one central passenger question:
 
 > **Will I catch my connecting train, and what should I do if my transfer becomes risky?**
 
-It combines verified Indian Railways timetables, 20-minute OSM track-estimated corridor weather forecasts (Open-Meteo), leak-free sequential ML delay prediction (LightGBM + XGBoost + PyTorch Causal GRU + P90 quantile bounds), deterministic connection-risk mathematics, automatic connecting-train discovery, and AI ticket OCR upload in a passenger-first web application.
+### Core Capabilities
+
+- **Automatic Direct & Connecting-Train Discovery:** Enter only a Source station, Destination station, and Journey Date — WinterShield discovers direct trains and multi-hub 1-transfer connecting journeys, calculates transfer buffers, and ranks options transparently.
+- **Independent Two-Train Fog Delay Forecasting:** Models incoming Train A and connecting Train B independently using Open-Meteo hourly weather sampled every 20 minutes along OSM-estimated rail corridors.
+- **Deterministic Connection Risk Mathematics:** Computes `Transfer Buffer = Predicted Departure B − Predicted Arrival A − Platform Transfer Time` and combined uncertainty $\sigma = \sqrt{\sigma_A^2 + \sigma_B^2}$ to classify connections as **SAFE**, **TIGHT**, **HIGH RISK**, **MISSED**, or **UNKNOWN**.
+- **AI Ticket Upload & OCR Verification:** Upload an IRCTC/ERS PDF or ticket photo, verify extracted fields in an editable confirmation screen (with PNR masking and zero personal data storage), and assess connection risk directly.
+- **Interactive Connected-Dots Journey Timeline & Fog Corridor Map:** Clickable station-dot timeline (horizontal on desktop, vertical on mobile) plus a full-bleed Leaflet fog corridor map.
+- **Interactive Replay & Re-Anchoring:** Advance real historical winter fog runs station-by-station to observe live downstream re-anchoring (`REPLAY / SIMULATED`).
+- **22 Indian Scheduled Languages + Light/Dark Themes:** Full language selector (`i18next`) supporting English + all 22 Eighth Schedule Indian languages (with automatic RTL for Urdu, Kashmiri, and Sindhi) and persistent Light/Dark mode.
 
 ---
 
-## Key Features
+## 2. System Architecture
 
-- **Automatic Direct & Connecting-Train Discovery (`POST /api/journeys/discover`):** Enter only a Source station, Destination station, and Journey Date — WinterShield automatically discovers direct trains and multi-hub 1-transfer connecting journeys, ranks them by connection safety and total duration, and explains why each itinerary is recommended.
-- **Independent Two-Train Fog Delay Forecasting:** Models incoming Train A and connecting Train B independently along their station sequences using Open-Meteo hourly weather sampled at 20-minute GPS-estimated route intervals.
-- **Deterministic Connection Protection:** Calculates:
-  $$\text{Transfer Buffer} = \text{Predicted Departure}_B - \text{Predicted Arrival}_A - \text{Platform Transfer Time}$$
-  and combined uncertainty $\sigma = \sqrt{\sigma_A^2 + \sigma_B^2}$ to classify connections as **SAFE**, **TIGHT**, **HIGH RISK**, **MISSED**, or **UNKNOWN** with plain-language passenger guidance.
-- **AI Ticket Upload & OCR Verification (`POST /api/tickets/upload`):** Drag-and-drop or photograph an IRCTC/ERS PDF or ticket image. Extracts journey details via PyMuPDF / OCR, masks PNR numbers, strips personal passenger data, and requires passenger confirmation before running predictions.
-- **Interactive Connected-Dots Journey Timeline:** Clean horizontal (desktop) and vertical (mobile) station-dot timeline distinguishing Origin, Boarding, Current Train Position (Observed/Estimated), Interchange, and Destination. Clicking any station opens full schedule, predicted arrival, delay, weather, and fog details.
-- **Interactive Replay & Re-Anchoring:** Step through real historical winter fog runs station-by-station to watch downstream predictions and connection margins re-anchor dynamically (`REPLAY / SIMULATED`).
-- **Fog Corridor Map:** Full-bleed Leaflet map visualizing Train A and Train B routes, OSM-estimated track geometry, 20-minute weather telemetry popups, and fog risk zones.
-- **Alternative Journey Recommendations:** Redesigned railway itinerary cards with `Xh Ym` duration formatting, multi-leg transfer banners, semantic risk colors, and honest seat availability (`Live seat availability unavailable` + verified IRCTC booking link).
-- **Multilingual & Accessible:** Supports **English + all 22 Eighth Schedule Indian languages** (`i18next`) with automatic RTL layout for Urdu, Kashmiri, and Sindhi, plus persistent **Light Mode & Dark Mode** and a 4.5-second cinematic intro.
-- **Strict Data Provenance:** Every prediction, coordinate, weather reading, and replay simulation carries an explicit provenance label (`MODEL PREDICTION`, `OPEN-METEO FORECAST`, `GPS-ESTIMATED`, `TIMETABLE/DATASET ESTIMATE ONLY`, `REPLAY / SIMULATED`, `UNAVAILABLE`).
+```mermaid
+flowchart LR
+    USER["Passenger Browser<br/>React 18 · Vite 6 · Tailwind v4<br/>i18next (22 Languages) · Leaflet · Recharts"]
+    API["FastAPI Backend<br/>wintershield_website/backend/<br/>REST API · SQLite · OCR · Discovery"]
+    ML["WinterShield ML Adapter<br/>ml_service.py → wintershield_all_models.pt<br/>LightGBM · P90 · XGBoost · Causal GRU · Ensemble"]
+    DATA["Compact Derived Indexes<br/>timetable.json · train_history.parquet<br/>segment_geometry.parquet · scenarios.json"]
+    WX["Open-Meteo API<br/>Forecast & Historical Hourly Weather<br/>(SQLite Cached, CC BY 4.0)"]
+    AVAIL["Seat Availability Adapter<br/>Modular Provider Interface<br/>(Honest Unavailable + IRCTC Link)"]
+
+    USER <-->|"/api/* JSON & Multipart"| API
+    API --> ML
+    API --> DATA
+    API <--> WX
+    API --> AVAIL
+```
+
+For detailed module-level architecture, see:
+- [Website Overview & Workflows](wintershield_website/README.md)
+- [Backend & REST API Reference](wintershield_website/backend/README.md)
+- [Frontend Architecture & Design System](wintershield_website/frontend/README.md)
+- [AWS Deployment Architecture](wintershield_website/docs/AWS_DEPLOYMENT.md)
 
 ---
 
-## ML Pipeline & Verified Test-Set Performance
+## 3. How the Datasets Were Created
 
-Trained on **7,218,158 station-to-station segments** (8.56M Indian Railways observations enriched with 30.68M Open-Meteo ERA5 hourly weather points) using a strict chronological split to prevent future leakage. Four post-arrival leakage-prone columns were audited via SHAP and removed before final training.
-
-### Held-Out Unseen Winter Test Window (`2026-01-11` to `2026-02-07`)
-
-| Model | MAE (All) | RMSE (All) | R² | Within ±10 min | Within ±15 min | MAE (High Fog) | MAE (No Fog) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Stacked Ensemble** | **5.397 min** | **10.706 min** | **0.9618** | **86.19%** | **92.78%** | **6.767 min** | **5.213 min** |
-| LightGBM | 5.414 min | 10.703 min | 0.9619 | 86.17% | 92.79% | 6.775 min | 5.231 min |
-| Causal GRU (PyTorch) | 5.781 min | 11.870 min | 0.9531 | 85.06% | 91.68% | 7.715 min | 5.521 min |
-| XGBoost | 5.800 min | 11.975 min | 0.9523 | 85.11% | 91.98% | 7.598 min | 5.558 min |
-| Baseline (Persistence) | 6.821 min | 14.297 min | 0.9319 | 80.86% | 87.66% | 8.689 min | 6.570 min |
-
-> *Note: These metrics measure held-out historical test-set performance, not guaranteed live operational accuracy.*
+Multi-gigabyte raw and intermediate Parquet datasets are excluded from Git (see [.gitignore](.gitignore)). The end-to-end dataset creation pipeline is preserved under [`code/`](code/README.md) and [`wintershield_website/scripts/`](wintershield_website/scripts/build_derived_data.py):
 
 ```mermaid
 flowchart TD
@@ -66,46 +91,85 @@ flowchart TD
     S1 --> S6
     S2 --> S6
 ```
-## Repository Structure
+
+### Dataset & Model Requirements on a Fresh Clone
+
+- **Trained Models (`trained_models/wintershield_fog_delay_v1/`):** Included in Git (`wintershield_all_models.pt` is 37.8 MB, under GitHub's 100 MB limit).
+- **Raw / Training Parquets (`datasets/`):** Excluded from Git due to multi-GB size. Not required to run the web application once `wintershield_website/storage/derived/` is built.
+- **Rebuilding Derived Web Indexes:** If `datasets/` and `external/railpull/` are present locally, regenerate compact runtime indexes (~20 MB total) via:
+  ```powershell
+  cd wintershield_website\backend
+  .\.venv\Scripts\python.exe ..\scripts\build_derived_data.py
+  ```
+
+---
+
+## 4. ML Pipeline & Verified Test Metrics
+
+Trained on **7,218,158 station-to-station segments** using a strict chronological split (Test window: `2026-01-11` to `2026-02-07`) after removing 4 SHAP-audited post-arrival leakage columns.
+
+| Model | MAE (All) | RMSE (All) | R² | Within ±10 min | Within ±15 min | MAE (High Fog) | MAE (No Fog) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Stacked Ensemble** | **5.397 min** | **10.706 min** | **0.9618** | **86.19%** | **92.78%** | **6.767 min** | **5.213 min** |
+| LightGBM | 5.414 min | 10.703 min | 0.9619 | 86.17% | 92.79% | 6.775 min | 5.231 min |
+| Causal GRU (PyTorch) | 5.781 min | 11.870 min | 0.9531 | 85.06% | 91.68% | 7.715 min | 5.521 min |
+| XGBoost | 5.800 min | 11.975 min | 0.9523 | 85.11% | 91.98% | 7.598 min | 5.558 min |
+| Baseline (Persistence) | 6.821 min | 14.297 min | 0.9319 | 80.86% | 87.66% | 8.689 min | 6.570 min |
+
+> *Full ML feature definitions, training workflow, and rolling inference details are documented in [`code/ml_fog_delay/README.md`](code/ml_fog_delay/README.md) and [`trained_models/wintershield_fog_delay_v1/README.md`](trained_models/wintershield_fog_delay_v1/README.md).*
+
+---
+
+## 5. Repository Structure & Documentation Map
 
 ```text
 hackathon_amazon_organized/
-├── code/                                 # Existing ML, GPS estimation, weather & preprocessing pipelines
-│   └── ml_fog_delay/
-│       ├── 01_build_segment_ml_dataset.py
-│       ├── 02_realtime_rolling_forecast.py
-│       └── kaggle_train_fog_delay_optionA.ipynb
+├── README.md                                  # Main entry point (this file)
+├── CONTRIBUTING.md                            # Contribution guidelines & repository rules
+├── LICENSE                                    # MIT License
+├── .gitignore                                 # Excludes raw datasets, .venv, node_modules, secrets
+│
+├── wintershield_website/                      # Dedicated full-stack web application
+│   ├── README.md                              # Web app architecture, workflows & Docker setup
+│   ├── backend/                               # FastAPI API, ML adapter, OCR, discovery, tests
+│   │   ├── README.md                          # Complete REST API & service documentation
+│   │   ├── .env.example                       # Environment variable template
+│   │   └── Dockerfile                         # Lightweight CPU-PyTorch container
+│   ├── frontend/                              # React 18 + Vite 6 + Tailwind v4 SPA
+│   │   ├── README.md                          # Components, i18n, Light/Dark themes & UI guide
+│   │   └── Dockerfile                         # Multi-stage Nginx static container
+│   ├── docs/
+│   │   ├── API_CONTRACT.md                    # Endpoint schemas & provenance vocabulary
+│   │   ├── DESIGN.md                          # Passenger-first design system specification
+│   │   └── AWS_DEPLOYMENT.md                  # Economical AWS hosting architecture
+│   ├── scripts/build_derived_data.py          # Compact runtime dataset builder
+│   └── docker-compose.yml                     # Local full-stack container orchestration
+│
+├── code/                                      # Data engineering & ML pipelines
+│   ├── README.md                              # Code workspace overview (active vs. legacy)
+│   ├── preprocessing_pipeline/README.md       # Stage 1: Cleaning & timetable recovery
+│   ├── gps_estimation/README.md               # Stage 2: OSM track-routed 20-min GPS estimation
+│   ├── weather_enrichment/README.md           # Stage 3: Open-Meteo ERA5 weather enrichment
+│   ├── ml_fog_delay/README.md                 # Stage 4–5: Segment ML dataset, training & rolling forecast
+│   └── train_delay_prediction/README.md       # Earlier prototype LSTM/XGBoost experiment
+│
 ├── trained_models/
-│   └── wintershield_fog_delay_v1/        # Trained model bundle (wintershield_all_models.pt) & SHAP plots
-├── wintershield_website/                 # Dedicated full-stack web application
-│   ├── backend/                          # FastAPI modular monolith + pytest suite + Dockerfile
-│   │   ├── app/
-│   │   │   ├── api/                      # REST routes (health, stations, trains, journeys, weather, replay, tickets, metrics)
-│   │   │   ├── services/                 # ML adapter, prediction engine, discovery, connection risk, OCR, weather, availability
-│   │   │   ├── repositories/             # Timetable, history, and SQLite repositories
-│   │   │   └── schemas/                  # Pydantic request/response models
-│   │   └── tests/
-│   ├── frontend/                         # React + Vite + Tailwind CSS v4 + i18next + Leaflet + Recharts
-│   ├── scripts/                          # Compact derived dataset builder (build_derived_data.py)
-│   ├── docs/                             # API_CONTRACT.md, DESIGN.md, AWS_DEPLOYMENT.md
-│   └── docker-compose.yml
-├── datasets/                             # Local raw & preprocessed Parquet datasets (excluded from Git)
-└── docs/                                 # Architecture & problem definition docs
+│   └── wintershield_fog_delay_v1/README.md    # Verified WinterShield v1 model bundle & SHAP plots
+│
+└── docs/                                      # Initial hackathon problem definition & architecture notes
 ```
 
 ---
 
-## Tech Stack
+## 6. Quick Start (Local Execution)
 
-- **Backend:** Python 3.11+, FastAPI, Pydantic, Uvicorn, PyTorch, LightGBM, XGBoost, Scikit-learn, Pandas, PyArrow, SQLite / SQLAlchemy, HTTPX, PyMuPDF, Pytesseract
-- **Frontend:** React 18, Vite 6, Tailwind CSS v4, Framer Motion, React Router, React Leaflet, Recharts, Lucide React, i18next (`react-i18next`), Vitest
-- **External Data Sources:** Open-Meteo Forecast & Historical APIs (CC BY 4.0), DataMeet Indian Railways Stations, OpenStreetMap Rail Geometry, NTES Timetable Snapshots
+### Prerequisites
 
----
+- **Python** 3.11+ (tested on Python 3.11–3.14)
+- **Node.js** 20+ & **npm** 10+
+- *(Optional)* **Tesseract OCR** binary on `PATH` for scanned image tickets (native PDF tickets work out of the box via PyMuPDF).
 
-## Local Setup & Execution
-
-### 1. Backend (FastAPI on port `8000`)
+### Terminal 1 — Start the FastAPI Backend (port `8000`)
 
 ```powershell
 cd wintershield_website\backend
@@ -114,11 +178,9 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-- Swagger API Docs: `http://localhost:8000/docs`
-- Health Check: `http://localhost:8000/api/health`
-- Coverage Report: `http://localhost:8000/api/system/coverage`
+Wait for: `WinterShield AI startup complete (models_loaded=True)`.
 
-### 2. Frontend (Vite on port `4173`)
+### Terminal 2 — Build & Start the React Frontend (port `4173`)
 
 ```powershell
 cd wintershield_website\frontend
@@ -127,43 +189,77 @@ npm run build
 npm run preview -- --host 127.0.0.1 --port 4173
 ```
 
-- Web App: `http://localhost:4173`
+### Open in Browser
 
-### 3. Docker (Optional)
+- **WinterShield AI Web App:** `http://localhost:4173`
+- **Swagger API Docs:** `http://localhost:8000/docs`
+- **Health Check:** `http://localhost:8000/api/health`
+- **Coverage Report:** `http://localhost:8000/api/system/coverage`
 
-```bash
-cd wintershield_website
-docker compose up --build
-```
-
----
-
-## Automated Tests
+### Run Automated Tests
 
 ```powershell
-# Backend tests (12 tests: health, stations, ML bundle, XGBoost, discovery, connection math, OCR, replay)
+# Backend (12 tests)
 cd wintershield_website\backend
 .\.venv\Scripts\python.exe -m pytest -q
 
-# Frontend tests (5 suites / 22 tests: duration formatting, itinerary cards, timeline, forms, offline mode)
+# Frontend (5 suites / 22 tests)
 cd wintershield_website\frontend
 npm test
 ```
 
 ---
 
-## Verified Data Coverage & Known Limitations
+## 7. Implemented vs. Planned Capabilities
 
-- **Verified Local Dataset Coverage:** 4,094 Indian Railways trains with complete stop-level timetables, 4,790 trains with historical delay statistics, 8,697 geocoded stations, and 22,504 OSM-estimated track segments.
-- **No Live NTES GPS Feed:** Train route positions are estimated from OSM rail geometry and predicted delays (`GPS-ESTIMATED`), not live onboard GPS.
-- **No Fabricated Seat Availability:** Live reservation/seat availability requires authorized third-party or IRCTC API credentials (`RAIL_AVAILABILITY_PROVIDER` / `RAIL_AVAILABILITY_API_KEY`); when unconfigured, the app explicitly displays *Live seat availability unavailable* with a direct link to IRCTC.
-- **Privacy:** Uploaded tickets are processed temporarily and deleted immediately after extraction; PNR numbers are masked and passenger personal details are never stored or displayed.
+| Capability | Status | Notes |
+| :--- | :--- | :--- |
+| Automatic Direct & 1-Transfer Connecting Discovery | **Implemented & Tested** | Searches 4,094 verified NTES schedules (`POST /api/journeys/discover`) |
+| Independent 2-Train ML Fog Delay Forecasting | **Implemented & Tested** | Uses `wintershield_all_models.pt` (34 features, Stacked Ensemble + P90) |
+| Deterministic Connection Risk & Uncertainty | **Implemented & Tested** | `SAFE` / `TIGHT` / `HIGH_RISK` / `MISSED` / `UNKNOWN` |
+| AI Ticket Upload (PDF + Image OCR) & Verification | **Implemented & Tested** | Native PDF via PyMuPDF; image OCR requires local Tesseract binary |
+| Interactive Station-Dots Timeline & Fog Corridor Map | **Implemented & Tested** | Responsive horizontal/vertical timeline + Leaflet corridor map |
+| Historical Fog Replay & Re-Anchoring | **Implemented & Tested** | 4 real historical scenarios with step-by-step re-anchoring |
+| 22 Indian Scheduled Languages + Light/Dark Mode | **Implemented & Tested** | `i18next` + automatic RTL (`ur`, `ks`, `sd`) + persistent theme toggle |
+| Live NTES GPS / Running Status Feed | **Planned (Adapter Ready)** | Requires authorized Indian Railways / third-party API credentials |
+| Live IRCTC Seat Availability | **Planned (Adapter Ready)** | Displays honest `Live seat availability unavailable` + IRCTC link until configured |
+| Full ~11,000-Train Nationwide Snapshot | **Planned** | Local index currently covers 4,094 full-schedule trains + 4,790 history trains |
 
 ---
 
-## Attributions & License
+## 8. Data Provenance, Coverage & Limitations
 
-- Weather data provided by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
-- Station coordinates from [DataMeet Indian Railways](https://github.com/datameet/railways).
-- Rail corridor geometry and map tiles from [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
-- See [LICENSE](LICENSE) for repository licensing terms.
+- **Verified Local Coverage:** **4,094** trains with full stop schedules, **4,790** trains with historical delay stats, **8,697** geocoded stations, and **22,504** OSM-estimated track segments.
+- **No Fabricated Live Data:** Estimated route positions are labelled `GPS-ESTIMATED`, replay simulations are labelled `REPLAY / SIMULATED`, and unavailable upstream feeds explicitly display `UNAVAILABLE`.
+- **Privacy:** Uploaded tickets are stored only in temporary storage and deleted immediately after extraction; PNR numbers are masked (`XXXXXX3047`) and passenger personal details are never persisted or returned.
+
+---
+
+## 9. Troubleshooting
+
+| Symptom | Cause & Fix |
+| :--- | :--- |
+| `WinError 10048` on port `8000` | Another `uvicorn` instance is already running on port `8000`. Stop it (`Ctrl+C`) or restart it before launching a new one. |
+| Frontend `npm run dev` fails with `Unexpected end of file in JSON` | An empty `package.json` in a parent folder (e.g. `Downloads\package.json`) breaks Vite's esbuild dev optimizer. Use `npm run build` followed by `npm run preview -- --host 127.0.0.1 --port 4173`. |
+| `POST /api/journeys/discover` returns `404` | Restart the backend `uvicorn` process in Terminal 1 so the latest routes are loaded. |
+| Image ticket upload says `OCR Engine Unavailable` | Install Tesseract OCR on your machine and set `WS_TESSERACT_CMD` in `wintershield_website/backend/.env`, or upload a text-selectable IRCTC PDF ticket. |
+| `Permission denied` on `git push` | Clear stale cached GitHub credentials (`cmdkey /delete:git:https://github.com`) and re-authenticate via browser. |
+
+---
+## Tech Stack
+
+- **Backend:** Python 3.11+, FastAPI, Pydantic, Uvicorn, PyTorch, LightGBM, XGBoost, Scikit-learn, Pandas, PyArrow, SQLite, SQLAlchemy, HTTPX, PyMuPDF, Pytesseract.
+- **Frontend:** React 18, Vite 6, Tailwind CSS v4, Framer Motion, React Router, React Leaflet, Recharts, Lucide React, i18next, Vitest.
+- **External Data Sources:** Open-Meteo Forecast & Historical APIs (CC BY 4.0), DataMeet Indian Railways Stations, OpenStreetMap Rail Geometry, NTES Timetable Snapshots.
+
+## Attributions
+
+- Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
+- Station coordinates: [DataMeet Indian Railways](https://github.com/datameet/railways).
+- Rail corridor geometry and map tiles: [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+- Repository license: [MIT License](LICENSE).
+## 10. Contributing & License
+
+- Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+- Licensed under the **MIT License** — see [LICENSE](LICENSE).
+- Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0) · Stations by [DataMeet](https://github.com/datameet/railways) · Map & rail geometry by [OpenStreetMap](https://www.openstreetmap.org/copyright).

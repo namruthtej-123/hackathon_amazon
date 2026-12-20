@@ -1,24 +1,27 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, .theme-dark, .theme-dark *, .theme-ops, .theme-ops *));
 
 @theme {
-  /* Light Passenger-First Tokens */
-  --color-canvas: #f5f5f7;
-  --color-surface: #ffffff;
-  --color-recessed: #f8fafc;
-  --color-elevated: #f1f5f9;
-  --color-line: #e2e8f0;
-  --color-line-strong: #cbd5e1;
-  --color-accent: #0066cc;
-  --color-accent-hover: #0052a3;
+  /* Light Passenger-First Palette (#E9F1FA light blue, #00ABE4 bright blue, #FFFFFF white, #FFFDF2 cream) */
+  --color-canvas: #E9F1FA;
+  --color-surface: #FFFFFF;
+  --color-cream: #FFFDF2;
+  --color-recessed: #F4F8FD;
+  --color-elevated: #E9F1FA;
+  --color-line: #D4E2F1;
+  --color-line-strong: #B8CEE4;
+  --color-accent: #00ABE4;
+  --color-accent-hover: #0092C4;
+  --color-accent-ink: #0077A8;
 
-  /* Dark Operations Tokens (Map & Model Intelligence) */
-  --color-ops-canvas: #0b1120;
-  --color-ops-surface: #111a2e;
-  --color-ops-recessed: #0d1424;
-  --color-ops-elevated: #17223a;
-  --color-ops-line: #1e293b;
+  /* Dark Operations & Dark Mode Palette */
+  --color-ops-canvas: #0B1120;
+  --color-ops-surface: #111A2E;
+  --color-ops-recessed: #0D1424;
+  --color-ops-elevated: #17223A;
+  --color-ops-line: #1E293B;
   --color-ops-line-strong: #334155;
-  --color-signal: #e5a93c;
+  --color-signal: #E5A93C;
 
   /* Typography */
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
@@ -67,7 +70,7 @@ html, body, #root {
 
 /* Frosted Translucent Navigation Chrome (Apple-style) */
 .ws-frosted-light {
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
@@ -91,13 +94,34 @@ html, body, #root {
   }
 }
 
+/* Refined Light-Blue-to-White Canvas & Cream Highlight Surface */
+.ws-light-canvas {
+  background: radial-gradient(ellipse 80% 45% at 50% 0%, #E9F1FA 0%, #F5F9FE 48%, #FFFFFF 100%);
+}
+
+.ws-card-recommended {
+  background: #FFFDF2;
+  border: 1.5px solid #00ABE4;
+  box-shadow: 0 4px 18px rgba(0, 171, 228, 0.1);
+}
+
+.theme-dark .ws-card-recommended {
+  background: #132038;
+  border: 1.5px solid #00ABE4;
+  box-shadow: 0 6px 22px rgba(0, 171, 228, 0.14);
+}
+
+.theme-dark .ws-surface-cream {
+  background-color: #152238 !important;
+}
+
 /* Surfaces: Light Passenger Default */
 .panel,
 .card {
   background: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.025);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(0, 119, 168, 0.04);
 }
 
 .panel-recessed,
@@ -107,20 +131,78 @@ html, body, #root {
   border-radius: 10px;
 }
 
-/* Surfaces: Dark Operations Override (/map, /models) */
+/* Surfaces: Dark Operations & Global Dark Theme Override */
 .theme-ops .panel,
-.theme-ops .card {
+.theme-ops .card,
+.theme-dark .panel,
+.theme-dark .card {
   background: var(--color-ops-surface);
   border: 1px solid var(--color-ops-line);
-  border-radius: 10px;
-  box-shadow: none;
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
 }
 
 .theme-ops .panel-recessed,
-.theme-ops .card-subtle {
+.theme-ops .card-subtle,
+.theme-dark .panel-recessed,
+.theme-dark .card-subtle {
   background: var(--color-ops-recessed);
   border: 1px solid var(--color-ops-line);
-  border-radius: 8px;
+  border-radius: 10px;
+}
+
+/* Global Dark Mode text & utility harmony */
+.theme-dark {
+  color-scheme: dark;
+}
+.theme-dark .bg-white {
+  background-color: #111a2e !important;
+}
+.theme-dark .bg-slate-50,
+.theme-dark .bg-slate-50\/80,
+.theme-dark .bg-slate-50\/70,
+.theme-dark .bg-slate-100,
+.theme-dark .bg-slate-100\/90 {
+  background-color: #0d1424 !important;
+}
+.theme-dark .text-slate-900,
+.theme-dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+.theme-dark .text-slate-700,
+.theme-dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+.theme-dark .text-slate-500 {
+  color: #94a3b8 !important;
+}
+.theme-dark .border-slate-200,
+.theme-dark .border-slate-200\/90,
+.theme-dark .border-slate-200\/80,
+.theme-dark .border-slate-300,
+.theme-dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e293b !important;
+}
+.theme-dark .input {
+  background: #0d1424;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+.theme-dark .input::placeholder {
+  color: #64748b;
+}
+.theme-dark .label {
+  color: #cbd5e1;
+}
+.theme-dark .btn-ghost {
+  background: #111a2e;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+.theme-dark .btn-ghost:hover:not(:disabled) {
+  background: #17223a;
+  border-color: #475569;
+  color: #ffffff;
 }
 
 /* Buttons — tactile pointer-down press feedback */

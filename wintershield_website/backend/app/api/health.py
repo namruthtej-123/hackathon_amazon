@@ -48,3 +48,28 @@ def system_status():
         "db": journey_repo.counts(),
         "version": settings.model_version,
     }
+
+
+@router.get("/system/coverage")
+def system_coverage():
+    """Honest nationwide Indian Railways coverage report based on actually loaded data."""
+    return {
+        "total_timetable_trains": len(train_repo.timetable),
+        "total_history_trains": len(train_repo.history_stats),
+        "total_geocoded_stations": len(station_service.by_code),
+        "total_timetable_stations": len(train_repo.station_trains),
+        "total_geometry_segments": len(gps_service.segments),
+        "sources": [
+            "NTES RailPull timetable snapshots (4,094 trains)",
+            "Preprocessed Indian Railways reference database (augmenting to 4,790 unique trains)",
+            "DataMeet Indian Railways geocoded stations dataset (8,697+ stations)",
+            "Open-Meteo Forecast & Historical APIs (CC BY 4.0)",
+        ],
+        "live_running_status": False,
+        "live_seat_availability": False,
+        "limitations": [
+            f"Covers {len(train_repo.timetable):,} verified Indian Railways trains in the local derived timetable (full Indian Railways network has ~11,000+ trains including suburban/MEMU/special services).",
+            "Live train running status and live IRCTC seat availability require authorized third-party or official API credentials.",
+            "Historical delay statistics cover winter & spring corridor runs recorded in the training dataset.",
+        ],
+    }

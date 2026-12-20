@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshCw, Route, ArrowRight, Loader2, Info } from 'lucide-react'
+import { RefreshCw, Route, Loader2, Info } from 'lucide-react'
 import { api, errorMessage } from '../../services/api'
-import RiskBadge from '../RiskBadge'
 import ProvenanceBadge from '../ProvenanceBadge'
-import { arr, DASH, hhmm, num, signed } from '../../utils/format'
+import AlternativeJourneyCard from './AlternativeJourneyCard'
+import { arr } from '../../utils/format'
 
 const AUTO_FETCH_RISKS = new Set(['TIGHT', 'HIGH_RISK', 'MISSED'])
 
@@ -45,12 +45,12 @@ export default function AlternativesPanel({ assessment, isDemo = false, embedded
     <section className={embedded ? 'space-y-4' : 'panel p-5 space-y-4'}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3.5">
         <div>
-          <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-            <Route className="w-4 h-4 text-[#0066cc]" />
+          <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+            <Route className="w-4 h-4 text-[#00ABE4]" />
             Alternative Journey Recommendations
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Automatically evaluated when your connection is TIGHT, HIGH RISK, or MISSED. Derived from verified timetable schedules — live seat availability and booking are not fabricated.
+          <p className="text-xs text-slate-600 mt-0.5">
+            Automatically evaluated when your connection is TIGHT, HIGH RISK, or MISSED. Derived from verified timetable schedules — live seat availability is never fabricated.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -84,7 +84,7 @@ export default function AlternativesPanel({ assessment, isDemo = false, embedded
 
       {loading && (
         <div className="py-8 flex items-center justify-center gap-2 text-xs text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin text-[#0066cc]" />
+          <Loader2 className="w-4 h-4 animate-spin text-[#00ABE4]" />
           <span>Searching safer connecting itineraries...</span>
         </div>
       )}
@@ -102,76 +102,14 @@ export default function AlternativesPanel({ assessment, isDemo = false, embedded
       )}
 
       {alts.length > 0 && (
-        <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden bg-white">
+        <div className="space-y-4">
           {alts.map((alt, idx) => (
-            <article key={`${alt.rank ?? idx}-${idx}`} className="p-4 sm:p-5 space-y-3.5 hover:bg-slate-50/60 transition-colors">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-blue-50 border border-blue-200 text-[#0066cc] font-mono text-xs font-semibold flex items-center justify-center">
-                    #{alt.rank ?? idx + 1}
-                  </span>
-                  <RiskBadge risk={alt.risk} size="sm" />
-                  {alt.interchange && (
-                    <span className="text-xs font-mono text-slate-600">
-                      via <strong className="text-slate-900">{alt.interchange}</strong>
-                    </span>
-                  )}
-                </div>
-                <ProvenanceBadge source={alt.provenance || 'TIMETABLE/DATASET ESTIMATE ONLY'} />
-              </div>
-
-              {/* Legs */}
-              <div className="space-y-1.5">
-                {arr(alt.legs).map((leg, li) => (
-                  <div
-                    key={li}
-                    className="flex flex-wrap items-center justify-between gap-2 text-xs py-1.5 px-3 rounded-lg bg-slate-50 border border-slate-200/70"
-                  >
-                    <div className="min-w-0">
-                      <span className="font-mono font-semibold text-[#0066cc] mr-1.5">
-                        {leg.train_number || DASH}
-                      </span>
-                      <span className="text-slate-800 font-medium">{leg.train_name || 'Train'}</span>
-                    </div>
-                    <div className="font-mono text-[11px] text-slate-600 flex items-center gap-1.5 tnum">
-                      <span>
-                        {leg.from} ({hhmm(leg.departure)})
-                      </span>
-                      <ArrowRight className="w-3 h-3 text-slate-400" />
-                      <span>
-                        {leg.to} ({hhmm(leg.arrival)})
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Flat Hairline Metrics */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono tnum pt-1">
-                <div>
-                  <span className="text-slate-500 block text-[11px] font-sans">Total Duration</span>
-                  <span className="text-slate-900 font-semibold">{num(alt.duration_min, 0, ' min')}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block text-[11px] font-sans">Transfer Time</span>
-                  <span className="text-slate-900 font-semibold">{num(alt.transfer_min, 0, ' min')}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block text-[11px] font-sans">Projected Buffer</span>
-                  <span className="text-emerald-700 font-semibold">{signed(alt.margin_min, 0, ' min')}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block text-[11px] font-sans">Expected Delay</span>
-                  <span className="text-amber-700 font-semibold">{signed(alt.expected_delay_min, 0, ' min')}</span>
-                </div>
-              </div>
-
-              {alt.score_explanation && (
-                <p className="text-xs text-slate-600 border-t border-slate-100 pt-2.5">
-                  {alt.score_explanation}
-                </p>
-              )}
-            </article>
+            <AlternativeJourneyCard
+              key={`${alt.rank ?? idx}-${idx}`}
+              item={alt}
+              rank={alt.rank ?? idx + 1}
+              isTopRecommendation={idx === 0}
+            />
           ))}
         </div>
       )}

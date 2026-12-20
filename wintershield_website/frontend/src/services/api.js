@@ -20,10 +20,12 @@ const post = (url, body, config) => http.post(url, body, config).then((r) => r.d
 export const api = {
   health: () => get('/health', { timeout: 5000 }),
   systemStatus: () => get('/system/status'),
+  coverage: () => get('/system/coverage'),
   stations: (q, limit = 10) => get('/stations', { params: { q, limit } }),
   samples: () => get('/trains/samples'),
   train: (n) => get(`/trains/${encodeURIComponent(n)}`),
   trainRoute: (n) => get(`/trains/${encodeURIComponent(n)}/route`),
+  discover: (req) => post('/journeys/discover', req),
   assess: (req) => post('/journeys/assess', req),
   alternatives: (req) => post('/journeys/alternatives', req),
   history: () => get('/journeys/history'),

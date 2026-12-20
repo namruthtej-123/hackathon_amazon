@@ -13,6 +13,7 @@ export default function ReplayPanel({ scenarios = [] }) {
   const [err, setErr] = useState(null)
 
   const activeScenarioId = selectedId || scenarios[0]?.id || ''
+  const isSameScenarioRunning = Boolean(replay && replay.scenario?.id === activeScenarioId)
 
   async function handleStart() {
     if (!activeScenarioId) return
@@ -104,18 +105,25 @@ export default function ReplayPanel({ scenarios = [] }) {
           >
             {busy === 'start' ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : replay ? (
+            ) : isSameScenarioRunning ? (
               <RotateCcw className="w-3.5 h-3.5" />
             ) : (
               <Play className="w-3.5 h-3.5" />
             )}
-            {replay ? 'Restart' : 'Start Replay'}
+            {isSameScenarioRunning ? 'Restart' : 'Start Replay'}
           </button>
 
           <button
             type="button"
             onClick={() => handleStep('A')}
-            disabled={!replay?.session_id || replay?.finished?.A || busy !== null}
+            disabled={!isSameScenarioRunning || replay?.finished?.A || busy !== null}
+            title={
+              !isSameScenarioRunning
+                ? 'Start the selected scenario first'
+                : replay?.finished?.A
+                  ? 'Train A has reached its final simulated stop'
+                  : 'Advance Train A by one station'
+            }
             className="btn btn-ghost text-xs !py-2"
           >
             {busy === 'A' ? (
@@ -129,7 +137,14 @@ export default function ReplayPanel({ scenarios = [] }) {
           <button
             type="button"
             onClick={() => handleStep('B')}
-            disabled={!replay?.session_id || replay?.finished?.B || busy !== null}
+            disabled={!isSameScenarioRunning || replay?.finished?.B || busy !== null}
+            title={
+              !isSameScenarioRunning
+                ? 'Start the selected scenario first'
+                : replay?.finished?.B
+                  ? 'Train B has reached its final simulated stop'
+                  : 'Advance Train B by one station'
+            }
             className="btn btn-ghost text-xs !py-2"
           >
             {busy === 'B' ? (
@@ -146,6 +161,9 @@ export default function ReplayPanel({ scenarios = [] }) {
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200 text-xs font-mono text-slate-600 tnum">
           <span>
             Scenario: <strong className="text-slate-900">{replay.scenario?.name}</strong> · Step {replay.step}
+            {!isSameScenarioRunning && (
+              <span className="ml-2 text-[#0066cc] font-sans">(Click Start Replay to switch scenario)</span>
+            )}
           </span>
           {wc && (
             <span className="inline-flex items-center gap-2">

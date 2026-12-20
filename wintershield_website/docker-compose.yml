@@ -1,0 +1,26 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      WS_STORAGE_DIR: /data/storage
+      WS_MODEL_BUNDLE: /data/trained_models/wintershield_fog_delay_v1/models/wintershield_all_models.pt
+      WS_EVAL_DIR: /data/trained_models/wintershield_fog_delay_v1/evaluation
+      WS_FORECAST_MODULE: /data/code/ml_fog_delay/02_realtime_rolling_forecast.py
+      WS_CORS_ORIGINS: http://localhost:4173,http://localhost:5173,http://localhost:8080
+    volumes:
+      - ./storage:/data/storage
+      - ../trained_models:/data/trained_models:ro
+      - ../code/ml_fog_delay:/data/code/ml_fog_delay:ro
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
