@@ -32,7 +32,7 @@ Across Northern India's winter fog corridors, dense radiation fog frequently dro
 
 **WinterShield AI** focuses on one central passenger question:
 
-> **Will I catch my connecting train, and what should I do if my transfer becomes risky?**
+> **Will I catch my connecting train, and what should I do if my transfer becomes too risky?**
 
 ### Core Capabilities
 
