@@ -30,7 +30,7 @@
 
 Across Northern India's winter fog corridors, dense radiation fog frequently drops visibility below 200 meters, triggering cascading speed restrictions and multi-hour delays. Existing train-tracking apps report isolated single-train delays, leaving connecting passengers unsure whether they will actually catch their onward train.
 
-**WinterShield AI** focuses on one central passenger question:
+**WinterShield AI** focuses on one of the central passenger question:
 
 > **Will I catch my connecting train, and what should I do if my transfer becomes too risky?**
 
